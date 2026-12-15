@@ -1,5 +1,10 @@
 A mostly-complete history log of engine updates can be found here.
 
+1.0.2b:
+	Changes:
+		- Slight optimization to memory use.
+		- Replays, common data, and archives now have the same compatibility as ph3sx 1.33a-pre2.
+
 1.0.2:
 	Additions:
 		- Fixed GetStg2dPosition and GetStgObject2dPosition.
