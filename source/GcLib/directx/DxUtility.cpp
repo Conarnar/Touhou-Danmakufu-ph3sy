@@ -328,5 +328,30 @@ void DxMath::TransformVertex2D(VERTEX_TLX(&vert)[4], D3DXVECTOR2* scale, D3DXVEC
 	}
 #endif
 }
+void DxMath::QuaternionToEuler(const D3DXQUATERNION* q, float* yaw, float* pitch, float* roll) {
+	D3DXQUATERNION qNorm;
+	D3DXQuaternionNormalize(&qNorm, q);
+
+	FLOAT sinp = 2.0f * (qNorm.w * qNorm.x - qNorm.y * qNorm.z);
+
+	if (sinp >= 0.999999f)
+	{
+		*pitch = D3DX_PI * 0.5f;
+		*yaw = 2.0f * atan2f(qNorm.y, qNorm.w);
+		*roll = 0.0F;
+	}
+	else if (sinp <= -0.999999f)
+	{
+		*pitch = -D3DX_PI * 0.5f;
+		*yaw = Math::RadianToDegree(-2.0f * atan2f(qNorm.y, qNorm.w));
+		*roll = 0.0F;
+	}
+	else
+	{
+		*pitch = asinf(sinp);
+		*yaw = atan2f(2.0f * (qNorm.x * qNorm.z + qNorm.w * qNorm.y), 1.0f - 2.0f * (qNorm.x * qNorm.x + qNorm.y * qNorm.y));
+		*roll = atan2f(2.0f * (qNorm.x * qNorm.y + qNorm.w * qNorm.z), 1.0f - 2.0f * (qNorm.x * qNorm.x + qNorm.z * qNorm.z));
+	}
+}
 
 #endif

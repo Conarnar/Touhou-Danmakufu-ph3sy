@@ -1386,6 +1386,11 @@ void DxCamera::Reset() {
 	pitch_ = 0;
 	roll_ = 0;
 
+	D3DXQuaternionIdentity(&rotation_);
+
+	bEulerDirty_ = false;
+	bRotationDirty_ = false;
+
 	projWidth_ = 384.0f;
 	projHeight_ = 448.0f;
 	clipNear_ = 10.0f;
@@ -1406,15 +1411,66 @@ void DxCamera::Reset() {
 	modeCamera_ = MODE_NORMAL;
 }
 
+void DxCamera::CheckEulerDirty() {
+	if (bEulerDirty_) {
+		DxMath::QuaternionToEuler(&rotation_, &yaw_, &pitch_, &roll_);
+		bEulerDirty_ = false;
+	}
+}
+void DxCamera::CheckRotationDirty() {
+	if (bRotationDirty_) {
+		D3DXQuaternionRotationYawPitchRoll(&rotation_, yaw_, pitch_, roll_);
+		bRotationDirty_ = false;
+	}
+}
+
+float DxCamera::GetYaw() {
+	CheckEulerDirty();
+	return yaw_;
+}
+void DxCamera::SetYaw(float yaw) {
+	CheckEulerDirty();
+	yaw_ = yaw;
+	bRotationDirty_ = true;
+}
+float DxCamera::GetPitch() {
+	CheckEulerDirty();
+	return pitch_;
+}
+void DxCamera::SetPitch(float pitch) {
+	CheckEulerDirty();
+	pitch_ = pitch;
+	bRotationDirty_ = true;
+}
+float DxCamera::GetRoll() {
+	CheckEulerDirty();
+	return roll_;
+}
+void DxCamera::SetRoll(float roll) {
+	CheckEulerDirty();
+	roll_ = roll;
+	bRotationDirty_ = true;
+}
+
+D3DXQUATERNION DxCamera::GetRotation() {
+	CheckRotationDirty();
+	return rotation_;
+}
+void DxCamera::SetRotation(D3DXQUATERNION rotation) {
+	rotation_ = rotation;
+	bEulerDirty_ = true;
+	bRotationDirty_ = false;
+}
+
 D3DXMATRIX DxCamera::GetMatrixLookAtLH() {
 	D3DXMATRIX res;
 
+	CheckRotationDirty();
+	CheckEulerDirty();
 	D3DXVECTOR3 vCameraUp(0, 1, 0);
 	{
-		D3DXQUATERNION qRot(0, 0, 0, 1.0f);
-		D3DXQuaternionRotationYawPitchRoll(&qRot, yaw_, pitch_, roll_);
 		D3DXMATRIX matRot;
-		D3DXMatrixRotationQuaternion(&matRot, &qRot);
+		D3DXMatrixRotationQuaternion(&matRot, &rotation_);
 		D3DXVec3TransformCoord((D3DXVECTOR3*)&vCameraUp, (D3DXVECTOR3*)&vCameraUp, &matRot);
 	}
 

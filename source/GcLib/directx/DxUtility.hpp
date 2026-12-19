@@ -133,6 +133,7 @@ namespace directx {
 		static D3DXVECTOR4 RotatePosFromXYZFactor(D3DXVECTOR4& vec, D3DXVECTOR2* angX, D3DXVECTOR2* angY, D3DXVECTOR2* angZ);
 		static void TransformVertex2D(VERTEX_TLX(&vert)[4], D3DXVECTOR2* scale, D3DXVECTOR2* angle, 
 			D3DXVECTOR2* position, D3DXVECTOR2* textureSize);
+		static void QuaternionToEuler(const D3DXQUATERNION* q, float* yaw, float* pitch, float* roll);
 	};
 
 	class DxIntersect {

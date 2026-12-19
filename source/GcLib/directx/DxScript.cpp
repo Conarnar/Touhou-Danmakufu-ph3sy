@@ -71,6 +71,12 @@ static const std::vector<function> dxFunction = {
 	{ "MatrixTransformVector", DxScript::Func_MatrixTransformVector, 2 },
 	{ "MatrixRotate", DxScript::Func_MatrixRotate, 4 },
 
+	//Quaternion operations
+	{ "QuaternionMultiply", DxScript::Func_QuaternionMultiply, 2 },
+	{ "QuaternionNormalize", DxScript::Func_QuaternionNormalize, 1 },
+	{ "QuaternionToEuler", DxScript::Func_QuaternionToEuler, 1 },
+	{ "EulerToQuaternion", DxScript::Func_EulerToQuaternion, 3 },
+
 	//Sound functions
 	{ "LoadSound", DxScript::Func_LoadSound, 1 },
 	{ "RemoveSound", DxScript::Func_RemoveSound, 1 },
@@ -173,6 +179,9 @@ static const std::vector<function> dxFunction = {
 	{ "GetCameraYaw", DxScript::Func_GetCameraYaw, 0 },
 	{ "GetCameraPitch", DxScript::Func_GetCameraPitch, 0 },
 	{ "GetCameraRoll", DxScript::Func_GetCameraRoll, 0 },
+	{ "SetCameraRotationQ", DxScript::Func_SetCameraRotationQ, 1 },
+	{ "SetCameraApplyRotationQ", DxScript::Func_SetCameraApplyRotationQ, 1 },
+	{ "GetCameraRotationQ", DxScript::Func_GetCameraRotationQ, 0 },
 	{ "SetCameraPerspectiveClip", DxScript::Func_SetCameraPerspectiveClip, 2 },
 	{ "GetCameraViewMatrix", DxScript::Func_GetCameraViewMatrix, 0 },
 	{ "GetCameraProjectionMatrix", DxScript::Func_GetCameraProjectionMatrix, 0 },
@@ -908,6 +917,37 @@ lab_type_invalid:
 lab_return:
 	return res;
 }
+D3DXQUATERNION _script_unpack_quaternion(script_machine* machine, const value& v) {
+	D3DXQUATERNION res;
+
+	if (!v.has_data())
+		goto lab_type_invalid;
+	if (v.get_type()->get_kind() != type_data::tk_array)
+		goto lab_type_invalid;
+	if (v.length_as_array() != 4)
+		goto lab_size_invalid;
+
+	res = D3DXQUATERNION(
+		(FLOAT)v[0].as_float(),
+		(FLOAT)v[1].as_float(),
+		(FLOAT)v[2].as_float(),
+		(FLOAT)v[3].as_float());
+
+	goto lab_return;
+lab_size_invalid:
+	{
+		std::string err = "Incorrect vector size. (Expected 4)";
+		machine->raise_error(err);
+		goto lab_return;
+	}
+lab_type_invalid:
+	{
+		std::string err = "Invalid value type for vector.";
+		machine->raise_error(err);
+	}
+lab_return:
+	return res;
+}
 
 gstd::value DxScript::Func_MatrixIdentity(gstd::script_machine* machine, int argc, const value* argv) {
 	DxScript* script = (DxScript*)machine->data;
@@ -1025,6 +1065,49 @@ gstd::value DxScript::Func_MatrixRotate(gstd::script_machine* machine, int argc,
 	D3DXMatrixMultiply(&mat, &mat, &rMat);
 
 	return script->CreateFloatArrayValue((FLOAT*)&mat, 16U);
+}
+
+gstd::value DxScript::Func_QuaternionMultiply(gstd::script_machine* machine, int argc, const value* argv) {
+	DxScript* script = (DxScript*)machine->data;
+
+	D3DXQUATERNION q1 = _script_unpack_quaternion(machine, argv[0]);
+	D3DXQUATERNION q2 = _script_unpack_quaternion(machine, argv[1]);
+	D3DXQuaternionMultiply(&q1, &q1, &q2);
+
+	return script->CreateFloatArrayValue((FLOAT*)&q1, 4U);
+}
+gstd::value DxScript::Func_QuaternionNormalize(gstd::script_machine* machine, int argc, const value* argv) {
+	DxScript* script = (DxScript*)machine->data;
+
+	D3DXQUATERNION q = _script_unpack_quaternion(machine, argv[0]);
+	D3DXQuaternionNormalize(&q, &q);
+
+	return script->CreateFloatArrayValue((FLOAT*)&q, 4U);
+}
+gstd::value DxScript::Func_QuaternionToEuler(gstd::script_machine* machine, int argc, const value* argv) {
+	DxScript* script = (DxScript*)machine->data;
+
+	float rX, rY, rZ;
+
+	D3DXQUATERNION q = _script_unpack_quaternion(machine, argv[0]);
+	DxMath::QuaternionToEuler(&q, &rY, &rX, &rZ);
+
+	float res[]{ Math::RadianToDegree(rX), Math::RadianToDegree(rY), Math::RadianToDegree(rZ) };
+
+	return script->CreateFloatArrayValue((FLOAT*)&res, 3U);
+}
+gstd::value DxScript::Func_EulerToQuaternion(gstd::script_machine* machine, int argc, const value* argv) {
+	DxScript* script = (DxScript*)machine->data;
+
+	D3DXQUATERNION qRot;
+
+	double rX = Math::DegreeToRadian(argv[0].as_float());
+	double rY = Math::DegreeToRadian(argv[1].as_float());
+	double rZ = Math::DegreeToRadian(argv[2].as_float());
+
+	D3DXQuaternionRotationYawPitchRoll(&qRot, rY, rX, rZ);
+	
+	return script->CreateFloatArrayValue((FLOAT*)&qRot, 4U);
 }
 
 //Dx関数：システム系系
@@ -1971,6 +2054,39 @@ value DxScript::Func_GetCameraRoll(script_machine* machine, int argc, const valu
 	DirectGraphics* graphics = DirectGraphics::GetBase();
 	float res = graphics->GetCamera()->GetRoll();
 	return DxScript::CreateFloatValue(Math::RadianToDegree(res));
+}
+value DxScript::Func_SetCameraRotationQ(script_machine* machine, int argc, const value* argv) {
+	DxScript* script = (DxScript*)machine->data;
+
+	D3DXQUATERNION q = _script_unpack_quaternion(machine, argv[0]);
+
+	DirectGraphics* graphics = DirectGraphics::GetBase();
+	ref_count_ptr<DxCamera> camera = graphics->GetCamera();
+	camera->SetRotation(q);
+	camera->thisViewChanged_ = true;
+
+	return value();
+}
+value DxScript::Func_SetCameraApplyRotationQ(script_machine* machine, int argc, const value* argv) {
+	DxScript* script = (DxScript*)machine->data;
+
+	D3DXQUATERNION qRot = _script_unpack_quaternion(machine, argv[0]);
+
+	DirectGraphics* graphics = DirectGraphics::GetBase();
+	ref_count_ptr<DxCamera> camera = graphics->GetCamera();
+	D3DXQUATERNION q = camera->GetRotation();
+	D3DXQuaternionMultiply(&q, &qRot, &q);
+	camera->SetRotation(q);
+	camera->thisViewChanged_ = true;
+
+	return value();
+}
+value DxScript::Func_GetCameraRotationQ(script_machine* machine, int argc, const value* argv) {
+	DxScript* script = (DxScript*)machine->data;
+
+	DirectGraphics* graphics = DirectGraphics::GetBase();
+	D3DXQUATERNION res = graphics->GetCamera()->GetRotation();
+	return script->CreateFloatArrayValue((FLOAT*)&res, 4U);
 }
 value DxScript::Func_SetCameraPerspectiveClip(script_machine* machine, int argc, const value* argv) {
 	DirectGraphics* graphics = DirectGraphics::GetBase();

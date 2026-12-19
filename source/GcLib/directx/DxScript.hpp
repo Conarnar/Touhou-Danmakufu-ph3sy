@@ -89,6 +89,11 @@ namespace directx {
 		DNH_FUNCAPI_DECL_(Func_MatrixTransformVector);
 		DNH_FUNCAPI_DECL_(Func_MatrixRotate);
 
+		DNH_FUNCAPI_DECL_(Func_QuaternionMultiply);
+		DNH_FUNCAPI_DECL_(Func_QuaternionNormalize);
+		DNH_FUNCAPI_DECL_(Func_QuaternionToEuler);
+		DNH_FUNCAPI_DECL_(Func_EulerToQuaternion);
+
 		//Dx関数：システム系
 		static gstd::value Func_InstallFont(gstd::script_machine* machine, int argc, const gstd::value* argv);
 
@@ -185,6 +190,10 @@ namespace directx {
 		static gstd::value Func_GetCameraYaw(gstd::script_machine* machine, int argc, const gstd::value* argv);
 		static gstd::value Func_GetCameraPitch(gstd::script_machine* machine, int argc, const gstd::value* argv);
 		static gstd::value Func_GetCameraRoll(gstd::script_machine* machine, int argc, const gstd::value* argv);
+
+		DNH_FUNCAPI_DECL_(Func_SetCameraRotationQ);
+		DNH_FUNCAPI_DECL_(Func_SetCameraApplyRotationQ);
+		DNH_FUNCAPI_DECL_(Func_GetCameraRotationQ);
 
 		static gstd::value Func_SetCameraPerspectiveClip(gstd::script_machine* machine, int argc, const gstd::value* argv);
 

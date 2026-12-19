@@ -317,6 +317,11 @@ namespace directx {
 		float pitch_;
 		float roll_;
 
+		D3DXQUATERNION rotation_;
+
+		bool bEulerDirty_;
+		bool bRotationDirty_;
+
 		float projWidth_;
 		float projHeight_;
 		float clipNear_;
@@ -343,12 +348,15 @@ namespace directx {
 
 		bool thisViewChanged_;
 		bool thisProjectionChanged_;
-
 		DxCamera();
 		virtual ~DxCamera();
 
 		void Reset();
 
+	protected:
+		void CheckEulerDirty();
+		void CheckRotationDirty();
+	public:
 		const D3DXVECTOR3& GetCameraPosition() { return camPos_; }
 		const D3DXVECTOR3& GetFocusPosition() { return pos_; }
 		void SetFocus(float x, float y, float z) { pos_.x = x; pos_.y = y; pos_.z = z; }
@@ -365,12 +373,15 @@ namespace directx {
 		void SetCameraLookAtVector(D3DXVECTOR3 vec) { laPosLookAt_ = vec; }
 		//void SetCameraEyeVector(D3DXVECTOR3 vec) { laPosEye_ = vec; }
 
-		float GetYaw() { return yaw_; }
-		void SetYaw(float yaw) { yaw_ = yaw; }
-		float GetPitch() { return pitch_; }
-		void SetPitch(float pitch) { pitch_ = pitch; }
-		float GetRoll() { return roll_; }
-		void SetRoll(float roll) { roll_ = roll; }
+		float GetYaw();
+		void SetYaw(float yaw);
+		float GetPitch();
+		void SetPitch(float pitch);
+		float GetRoll();
+		void SetRoll(float roll);
+
+		D3DXQUATERNION GetRotation();
+		void SetRotation(D3DXQUATERNION rotation);
 
 		void SetPerspectiveWidth(float w) { projWidth_ = w; }
 		void SetPerspectiveHeight(float h) { projHeight_ = h; }
